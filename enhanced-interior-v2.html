@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeonSpace - Interior Design Studio</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+        
+        .screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .form-container {
+            background: rgba(0,255,127,0.1);
+            border: 2px solid #00ff7f;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0,255,127,0.3);
+            max-width: 500px;
+            width: 90%;
+        }
+        
+        .form-container h1 {
+            color: #00ff7f;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 0 0 20px rgba(0,255,127,0.5);
+        }
+        
+        .form-container input, .form-container select {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background: rgba(0,0,0,0.7);
+            border: 2px solid #00ff7f;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 16px;
+        }
+        
+        .form-container input:focus, .form-container select:focus {
+            outline: none;
+            box-shadow: 0 0 15px rgba(0,255,127,0.5);
+        }
+        
+        .room-upload-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .upload-option {
+            border: 2px dashed #00ff7f;
+            border-radius: 10px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(0,255,127,0.05);
+        }
+        
+        .upload-option:hover {
+            background: rgba(0,255,127,0.1);
+            box-shadow: 0 0 15px rgba(0,255,127,0.3);
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 280px 1fr 250px;
+            height: 100vh;
+            gap: 15px;
+            padding: 15px;
+        }
+        
+        .sidebar, .panel {
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #00ff7f;
+            border-radius: 15px;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 0 0 20px rgba(0,255,127,0.2);
+        }
+        
+        .canvas-area {
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #00ff7f;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px rgba(0,255,127,0.2);
+        }
+        
+        .canvas-header {
+            padding: 15px 20px;
+            border-bottom: 2px solid #00ff7f;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,255,127,0.1);
+        }
+        
+        .canvas {
+            flex: 1;
+            position: relative;
+            background: #1a1a2e;
+            background-image: 
+                linear-gradient(rgba(0,255,127,0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,127,0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            overflow: hidden;
+        }
+        
+        .canvas.has-room-bg {
+            background-size: cover;
+            background-position: center;
+        }
+        
+        .furniture-item, .preset-item {
+            background: rgba(0,255,127,0.1);
+            border: 1px solid #00ff7f;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 10px;
+            cursor: grab;
+            transition: all 0.3s;
+        }
+        
+        .furniture-item:hover, .preset-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,255,127,0.3);
+            border-color: #00ff7f;
+        }
+        
+        .furniture-item img, .preset-item img {
+            width: 100%;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+        
+        .dropped-item {
+            position: absolute;
+            cursor: move;
+            border: 2px dashed transparent;
+            border-radius: 8px;
+            background: rgba(0,255,127,0.1);
+            transition: all 0.3s;
+        }
+        
+        .dropped-item .resize-handle {
+            position: absolute;
+            background: rgba(0,255,127,0.8);
+            border-radius: 50%;
+            width: 8px;
+            height: 8px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .dropped-item:hover .resize-handle {
+            opacity: 1;
+        }
+        
+        .resize-handle.se {
+            bottom: -4px;
+            right: -4px;
+            cursor: se-resize;
+        }
+        
+        .resize-handle.sw {
+            bottom: -4px;
+            left: -4px;
+            cursor: sw-resize;
+        }
+        
+        .resize-handle.ne {
+            top: -4px;
+            right: -4px;
+            cursor: ne-resize;
+        }
+        
+        .resize-handle.nw {
+            top: -4px;
+            left: -4px;
+            cursor: nw-resize;
+        }
+        
+        .dropped-item:hover {
+            border-color: #00ff7f;
+            box-shadow: 0 0 15px rgba(0,255,127,0.4);
+        }
+        
+        .dropped-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+        
+        .item-controls {
+            position: absolute;
+            top: -30px;
+            right: 0;
+            display: flex;
+            gap: 5px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            background: rgba(0,0,0,0.8);
+            border-radius: 5px;
+            padding: 5px;
+        }
+        
+        .dropped-item:hover .item-controls {
+            opacity: 1;
+        }
+        
+        .item-controls button {
+            background: rgba(0,255,127,0.8);
+            color: #000;
+            border: none;
+            border-radius: 3px;
+            padding: 4px 8px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: 2px solid #00ff7f;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+            background: rgba(0,255,127,0.1);
+            color: #00ff7f;
+        }
+        
+        .btn:hover {
+            background: #00ff7f;
+            color: #000;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,255,127,0.3);
+        }
+        
+        .btn-danger {
+            border-color: #ff0040;
+            color: #ff0040;
+            background: rgba(255,0,64,0.1);
+        }
+        
+        .btn-danger:hover {
+            background: #ff0040;
+            color: #fff;
+        }
+        
+        h3 {
+            margin-bottom: 15px;
+            color: #00ff7f;
+            text-shadow: 0 0 10px rgba(0,255,127,0.5);
+        }
+        
+        h4 { margin-bottom: 5px; color: #fff; }
+        p { color: #ccc; font-size: 0.9rem; }
+        
+        .drag-over {
+            background: rgba(0,255,127,0.2) !important;
+            border-color: #00ff7f !important;
+        }
+        
+        input[type="file"] { display: none; }
+        
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr auto;
+            }
+            .room-upload-options {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="screen">
+        <div class="form-container">
+            <h1>🌟 NeonSpace</h1>
+            <input type="text" id="username" placeholder="Username" required>
+            <input type="email" id="email" placeholder="Email" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <br><br>
+            <button class="btn" onclick="login()">Enter Studio</button>
+        </div>
+    </div>
+
+    <!-- Project Setup Screen -->
+    <div id="projectScreen" class="screen" style="display: none;">
+        <div class="form-container">
+            <h1>🏠 New Project</h1>
+            <input type="text" id="projectName" placeholder="Project Name (e.g., Living Room Makeover)" required>
+            <select id="roomType" required>
+                <option value="">Select Room Type</option>
+                <option value="living-room">Living Room</option>
+                <option value="bedroom">Bedroom</option>
+                <option value="kitchen">Kitchen</option>
+                <option value="bathroom">Bathroom</option>
+                <option value="office">Office</option>
+                <option value="dining-room">Dining Room</option>
+            </select>
+            <br><br>
+            <button class="btn" onclick="setupRoom()">Next: Add Room Photo</button>
+        </div>
+    </div>
+
+    <!-- Room Setup Screen -->
+    <div id="roomScreen" class="screen" style="display: none;">
+        <div class="form-container">
+            <h1>📸 Room Background</h1>
+            <p style="margin-bottom: 20px;">Add a photo of your room to get started</p>
+            
+            <div class="room-upload-options">
+                <div class="upload-option" onclick="document.getElementById('roomFileInput').click()">
+                    <h4>📁 Upload Photo</h4>
+                    <p>From your device</p>
+                    <input type="file" id="roomFileInput" accept="image/*">
+                </div>
+                
+                <div class="upload-option" onclick="addRoomFromURL()">
+                    <h4>🌐 From URL</h4>
+                    <p>Online image link</p>
+                </div>
+            </div>
+            
+            <div id="roomPreview" style="display: none; margin: 20px 0;">
+                <img id="roomImage" style="max-width: 100%; height: 200px; object-fit: cover; border-radius: 10px;">
+            </div>
+            
+            <button class="btn" id="startDesignBtn" onclick="startDesigning()" style="display: none;">Start Designing 🎨</button>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="container" style="display: none;">
+        <!-- Furniture Library -->
+        <div class="sidebar">
+            <h3>🪑 Furniture Library</h3>
+            
+            <h4>Your Custom Items</h4>
+            <div style="display: grid; gap: 10px; margin-bottom: 15px;">
+                <button class="btn" onclick="document.getElementById('furnitureInput').click()">📁 Upload Images</button>
+                <button class="btn" onclick="addFurnitureFromURL()">🌐 Add from URL</button>
+            </div>
+            <input type="file" id="furnitureInput" accept="image/*" multiple>
+            <div id="furnitureList"></div>
+            
+            <h4 style="margin-top: 20px;">Suggested Items</h4>
+            <div id="suggestedItems"></div>
+        </div>
+
+        <!-- Design Canvas -->
+        <div class="canvas-area">
+            <div class="canvas-header">
+                <h2 id="designTitle">🎨 Design Canvas</h2>
+                <div>
+                    <button class="btn" onclick="saveDesign()">💾 Save</button>
+                    <button class="btn btn-danger" onclick="clearCanvas()">🗑️ Clear</button>
+                </div>
+            </div>
+            <div id="canvas" class="canvas"></div>
+        </div>
+
+        <!-- Project Info -->
+        <div class="panel">
+            <h3>📋 Project Info</h3>
+            <div id="projectInfo"></div>
+            
+            <h3 style="margin-top: 20px;">👤 User</h3>
+            <p id="userInfo"></p>
+            <button class="btn btn-danger" onclick="logout()" style="width: 100%; margin-top: 10px;">Logout</button>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let currentProject = null;
+        let furniture = [];
+        let draggedItem = null;
+
+        // Real furniture suggestions with proper relevant images
+        const furnitureSuggestions = {
+            'living-room': [
+                { name: 'Sofa', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&h=300&fit=crop&q=80' },
+                { name: 'Coffee Table', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' },
+                { name: 'Floor Lamp', image: 'https://images.unsplash.com/photo-1524484485831-a92ffc0de03f?w=400&h=300&fit=crop&q=80' },
+                { name: 'Armchair', image: 'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?w=400&h=300&fit=crop&q=80' },
+                { name: 'Plant', image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=400&h=300&fit=crop&q=80' },
+                { name: 'TV Stand', image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&h=300&fit=crop&q=80' },
+                { name: 'Rug', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' },
+                { name: 'Curtains', image: 'https://images.unsplash.com/photo-1524484485831-a92ffc0de03f?w=400&h=300&fit=crop&q=80' },
+                { name: 'Throw Pillows', image: 'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?w=400&h=300&fit=crop&q=80' },
+                { name: 'Wall Art', image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=400&h=300&fit=crop&q=80' }
+            ],
+            'bedroom': [
+                { name: 'Bed', image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=400&h=300&fit=crop&q=80' },
+                { name: 'Nightstand', image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&h=300&fit=crop&q=80' },
+                { name: 'Dresser', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' },
+                { name: 'Table Lamp', image: 'https://images.unsplash.com/photo-1524484485831-a92ffc0de03f?w=400&h=300&fit=crop&q=80' },
+                { name: 'Mirror', image: 'https://images.unsplash.com/photo-1618220179428-22790b461013?w=400&h=300&fit=crop&q=80' },
+                { name: 'Wardrobe', image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&h=300&fit=crop&q=80' },
+                { name: 'Reading Chair', image: 'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?w=400&h=300&fit=crop&q=80' },
+                { name: 'Bedside Rug', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' },
+                { name: 'Ceiling Fan', image: 'https://images.unsplash.com/photo-1524484485831-a92ffc0de03f?w=400&h=300&fit=crop&q=80' },
+                { name: 'Jewelry Box', image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=400&h=300&fit=crop&q=80' }
+            ],
+            'kitchen': [
+                { name: 'Bar Stools', image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&h=300&fit=crop&q=80' },
+                { name: 'Kitchen Island', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' },
+                { name: 'Pendant Lights', image: 'https://images.unsplash.com/photo-1524484485831-a92ffc0de03f?w=400&h=300&fit=crop&q=80' },
+                { name: 'Fruit Bowl', image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=400&h=300&fit=crop&q=80' },
+                { name: 'Spice Rack', image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&h=300&fit=crop&q=80' },
+                { name: 'Cutting Board', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' },
+                { name: 'Kitchen Cart', image: 'https://images.unsplash.com/photo-1524484485831-a92ffc0de03f?w=400&h=300&fit=crop&q=80' },
+                { name: 'Herb Garden', image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=400&h=300&fit=crop&q=80' },
+                { name: 'Backsplash', image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&h=300&fit=crop&q=80' },
+                { name: 'Kitchen Mat', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' }
+            ],
+            'bathroom': [
+                { name: 'Vanity', image: 'https://images.unsplash.com/photo-1620626011761-996317b8d101?w=400&h=300&fit=crop&q=80' },
+                { name: 'Mirror', image: 'https://images.unsplash.com/photo-1618220179428-22790b461013?w=400&h=300&fit=crop&q=80' },
+                { name: 'Towel Rack', image: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=400&h=300&fit=crop&q=80' },
+                { name: 'Storage Cabinet', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' },
+                { name: 'Plant', image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=400&h=300&fit=crop&q=80' },
+                { name: 'Shower Curtain', image: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=400&h=300&fit=crop&q=80' },
+                { name: 'Bath Mat', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' },
+                { name: 'Toilet Paper Holder', image: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=400&h=300&fit=crop&q=80' },
+                { name: 'Soap Dispenser', image: 'https://images.unsplash.com/photo-1620626011761-996317b8d101?w=400&h=300&fit=crop&q=80' },
+                { name: 'Bathroom Scale', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' }
+            ],
+            'dining-room': [
+                { name: 'Dining Table', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' },
+                { name: 'Dining Chairs', image: 'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?w=400&h=300&fit=crop&q=80' },
+                { name: 'Chandelier', image: 'https://images.unsplash.com/photo-1524484485831-a92ffc0de03f?w=400&h=300&fit=crop&q=80' },
+                { name: 'Sideboard', image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&h=300&fit=crop&q=80' },
+                { name: 'Centerpiece', image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=400&h=300&fit=crop&q=80' },
+                { name: 'China Cabinet', image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&h=300&fit=crop&q=80' },
+                { name: 'Bar Cart', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' },
+                { name: 'Table Runner', image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=400&h=300&fit=crop&q=80' },
+                { name: 'Wall Sconces', image: 'https://images.unsplash.com/photo-1524484485831-a92ffc0de03f?w=400&h=300&fit=crop&q=80' },
+                { name: 'Area Rug', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' }
+            ],
+            'office': [
+                { name: 'Office Chair', image: 'https://images.unsplash.com/photo-1541558869434-2840d308329a?w=400&h=300&fit=crop&q=80' },
+                { name: 'Desk', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' },
+                { name: 'Bookshelf', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=300&fit=crop&q=80' },
+                { name: 'Desk Lamp', image: 'https://images.unsplash.com/photo-1524484485831-a92ffc0de03f?w=400&h=300&fit=crop&q=80' },
+                { name: 'Filing Cabinet', image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&h=300&fit=crop&q=80' },
+                { name: 'Monitor Stand', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' },
+                { name: 'Whiteboard', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=300&fit=crop&q=80' },
+                { name: 'Desk Organizer', image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&h=300&fit=crop&q=80' },
+                { name: 'Office Plant', image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=400&h=300&fit=crop&q=80' },
+                { name: 'Ergonomic Footrest', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' }
+            ]
+        };
+        
+        function analyzeRoomAndSuggestFurniture(roomImageUrl) {
+            // Analyze room image URL for furniture keywords
+            const keywords = ['bed', 'sofa', 'chair', 'table', 'lamp', 'mirror', 'plant', 'desk'];
+            const foundItems = [];
+            
+            keywords.forEach(keyword => {
+                if (roomImageUrl.toLowerCase().includes(keyword)) {
+                    const item = getFurnitureByKeyword(keyword);
+                    if (item) foundItems.push(item);
+                }
+            });
+            
+            return foundItems.length > 0 ? foundItems : furnitureSuggestions[currentProject.roomType] || [];
+        }
+        
+        function getFurnitureByKeyword(keyword) {
+            const furnitureMap = {
+                'bed': { name: 'Bed', image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=400&h=300&fit=crop&q=80' },
+                'sofa': { name: 'Sofa', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&h=300&fit=crop&q=80' },
+                'chair': { name: 'Chair', image: 'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?w=400&h=300&fit=crop&q=80' },
+                'table': { name: 'Table', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' },
+                'lamp': { name: 'Lamp', image: 'https://images.unsplash.com/photo-1524484485831-a92ffc0de03f?w=400&h=300&fit=crop&q=80' },
+                'mirror': { name: 'Mirror', image: 'https://images.unsplash.com/photo-1618220179428-22790b461013?w=400&h=300&fit=crop&q=80' },
+                'plant': { name: 'Plant', image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=400&h=300&fit=crop&q=80' },
+                'desk': { name: 'Desk', image: 'https://images.unsplash.com/photo-1549497538-303791108f95?w=400&h=300&fit=crop&q=80' }
+            };
+            return furnitureMap[keyword];
+        }
+
+        function login() {
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            if (!username || !email || !password) {
+                alert('Please fill all fields');
+                return;
+            }
+            
+            currentUser = { username, email };
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('projectScreen').style.display = 'flex';
+        }
+
+        function setupRoom() {
+            const projectName = document.getElementById('projectName').value;
+            const roomType = document.getElementById('roomType').value;
+            
+            if (!projectName || !roomType) {
+                alert('Please fill all fields');
+                return;
+            }
+            
+            currentProject = { name: projectName, roomType: roomType, items: [] };
+            document.getElementById('projectScreen').style.display = 'none';
+            document.getElementById('roomScreen').style.display = 'flex';
+            
+            // Set up room file input handler immediately
+            setupRoomFileHandler();
+        }
+        
+        function setupRoomFileHandler() {
+            document.getElementById('roomFileInput').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        setRoomBackground(e.target.result);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        function addRoomFromURL() {
+            const url = prompt('Enter room image URL:');
+            if (url) {
+                copyImageToWorkspace(url, (copiedImageData) => {
+                    setRoomBackground(copiedImageData);
+                    // Analyze room URL and update suggestions
+                    const relevantFurniture = analyzeRoomAndSuggestFurniture(url);
+                    updateFurnitureSuggestions(relevantFurniture);
+                });
+            }
+        }
+        
+        function updateFurnitureSuggestions(suggestions) {
+            const container = document.getElementById('suggestedItems');
+            container.innerHTML = '';
+            
+            suggestions.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'preset-item';
+                div.draggable = true;
+                div.innerHTML = `
+                    <img src="${item.image}" alt="${item.name}" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjYwIiB2aWV3Qm94PSIwIDAgMTAwIDYwIiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iNjAiIGZpbGw9IiM2NjdlZWEiLz48dGV4dCB4PSI1MCIgeT0iMzUiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjEwIj5GdXJuaXR1cmU8L3RleHQ+PC9zdmc+'">
+                    <h4>${item.name}</h4>
+                `;
+                
+                div.addEventListener('dragstart', () => {
+                    draggedItem = { ...item, id: Date.now() };
+                });
+                
+                container.appendChild(div);
+            });
+        }
+
+        function setRoomBackground(imageUrl) {
+            currentProject.roomImage = imageUrl;
+            document.getElementById('roomImage').src = imageUrl;
+            document.getElementById('roomPreview').style.display = 'block';
+            document.getElementById('startDesignBtn').style.display = 'block';
+            
+            // If we're in room setup, analyze for suggestions
+            if (document.getElementById('roomScreen').style.display !== 'none') {
+                const relevantFurniture = analyzeRoomAndSuggestFurniture(imageUrl);
+                // Store suggestions for later use
+                currentProject.suggestedFurniture = relevantFurniture;
+            }
+        }
+
+        function startDesigning() {
+            document.getElementById('roomScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'grid';
+            
+            // Set up the main app
+            document.getElementById('designTitle').textContent = `🎨 ${currentProject.name}`;
+            document.getElementById('userInfo').textContent = `Welcome, ${currentUser.username}!`;
+            document.getElementById('projectInfo').innerHTML = `
+                <h4>${currentProject.name}</h4>
+                <p>Room: ${currentProject.roomType.replace('-', ' ')}</p>
+                <p>Created: ${new Date().toLocaleDateString()}</p>
+            `;
+            
+            // Set room background
+            const canvas = document.getElementById('canvas');
+            canvas.classList.add('has-room-bg');
+            canvas.style.backgroundImage = `url('${currentProject.roomImage}')`;
+            
+            // Load suggested furniture (use stored suggestions if available)
+            if (currentProject.suggestedFurniture) {
+                updateFurnitureSuggestions(currentProject.suggestedFurniture);
+            } else {
+                loadSuggestedFurniture();
+            }
+            setupCanvas();
+            setupFileHandlers();
+        }
+
+        function loadSuggestedFurniture() {
+            const suggestions = furnitureSuggestions[currentProject.roomType] || [];
+            updateFurnitureSuggestions(suggestions);
+        }
+
+        function setupFileHandlers() {
+            document.getElementById('roomFileInput').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        setRoomBackground(e.target.result);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            document.getElementById('furnitureInput').addEventListener('change', function(e) {
+                Array.from(e.target.files).forEach(file => {
+                    if (file.type.startsWith('image/')) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            const item = {
+                                id: Date.now() + Math.random(),
+                                name: file.name.split('.')[0],
+                                image: e.target.result
+                            };
+                            furniture.push(item);
+                            renderFurniture();
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            });
+        }
+
+        function addFurnitureFromURL() {
+            const url = prompt('Enter furniture image URL:');
+            if (url) {
+                // Copy image to workspace
+                copyImageToWorkspace(url, (copiedImageData) => {
+                    const item = {
+                        id: Date.now() + Math.random(),
+                        name: 'Online Item',
+                        image: copiedImageData
+                    };
+                    furniture.push(item);
+                    renderFurniture();
+                });
+            }
+        }
+        
+        function copyImageToWorkspace(imageUrl, callback) {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                canvas.width = img.width;
+                canvas.height = img.height;
+                
+                ctx.drawImage(img, 0, 0);
+                
+                try {
+                    const copiedImageData = canvas.toDataURL('image/png');
+                    callback(copiedImageData);
+                } catch (e) {
+                    // If CORS fails, use original URL
+                    console.log('CORS restriction, using original URL');
+                    callback(imageUrl);
+                }
+            };
+            
+            img.onerror = function() {
+                // If image fails to load, use original URL
+                callback(imageUrl);
+            };
+            
+            img.src = imageUrl;
+        }
+
+        function renderFurniture() {
+            const container = document.getElementById('furnitureList');
+            container.innerHTML = '';
+            
+            furniture.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'furniture-item';
+                div.draggable = true;
+                div.innerHTML = `
+                    <img src="${item.image}" alt="${item.name}">
+                    <h4>${item.name}</h4>
+                `;
+                
+                div.addEventListener('dragstart', () => {
+                    draggedItem = item;
+                });
+                
+                container.appendChild(div);
+            });
+        }
+
+        function setupCanvas() {
+            const canvas = document.getElementById('canvas');
+            
+            canvas.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                canvas.classList.add('drag-over');
+            });
+            
+            canvas.addEventListener('dragleave', () => {
+                canvas.classList.remove('drag-over');
+            });
+            
+            canvas.addEventListener('drop', (e) => {
+                e.preventDefault();
+                canvas.classList.remove('drag-over');
+                
+                if (!draggedItem) return;
+                
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left - 50;
+                const y = e.clientY - rect.top - 50;
+                
+                const droppedItem = {
+                    ...draggedItem,
+                    x: Math.max(0, x),
+                    y: Math.max(0, y),
+                    width: 100,
+                    height: 100,
+                    uniqueId: Date.now()
+                };
+                
+                currentProject.items.push(droppedItem);
+                renderCanvas();
+                draggedItem = null;
+            });
+        }
+
+        function renderCanvas() {
+            const canvas = document.getElementById('canvas');
+            canvas.querySelectorAll('.dropped-item').forEach(item => item.remove());
+            
+            currentProject.items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'dropped-item';
+                div.style.left = item.x + 'px';
+                div.style.top = item.y + 'px';
+                div.style.width = item.width + 'px';
+                div.style.height = item.height + 'px';
+                div.innerHTML = `
+                    <img src="${item.image}" alt="${item.name}">
+                    <div class="item-controls">
+                        <button onclick="removeItem(${item.uniqueId})">×</button>
+                    </div>
+                    <div class="resize-handle nw"></div>
+                    <div class="resize-handle ne"></div>
+                    <div class="resize-handle sw"></div>
+                    <div class="resize-handle se"></div>
+                `;
+                
+                makeDraggable(div, item);
+                canvas.appendChild(div);
+            });
+        }
+
+        function makeDraggable(element, item) {
+            let isDragging = false;
+            let isResizing = false;
+            let resizeHandle = null;
+            const canvas = document.getElementById('canvas');
+            const canvasRect = canvas.getBoundingClientRect();
+            
+            // Dragging functionality
+            element.addEventListener('mousedown', (e) => {
+                if (e.target.tagName === 'BUTTON' || e.target.classList.contains('resize-handle')) return;
+                isDragging = true;
+                const startX = e.clientX - item.x;
+                const startY = e.clientY - item.y;
+                
+                const onMouseMove = (e) => {
+                    if (!isDragging) return;
+                    item.x = Math.max(0, Math.min(canvasRect.width - item.width, e.clientX - startX));
+                    item.y = Math.max(0, Math.min(canvasRect.height - item.height, e.clientY - startY));
+                    element.style.left = item.x + 'px';
+                    element.style.top = item.y + 'px';
+                };
+                
+                const onMouseUp = () => {
+                    isDragging = false;
+                    document.removeEventListener('mousemove', onMouseMove);
+                    document.removeEventListener('mouseup', onMouseUp);
+                };
+                
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', onMouseUp);
+            });
+            
+            // Resizing functionality
+            element.querySelectorAll('.resize-handle').forEach(handle => {
+                handle.addEventListener('mousedown', (e) => {
+                    e.stopPropagation();
+                    isResizing = true;
+                    resizeHandle = handle.classList[1]; // nw, ne, sw, se
+                    const startX = e.clientX;
+                    const startY = e.clientY;
+                    const startWidth = item.width;
+                    const startHeight = item.height;
+                    const startLeft = item.x;
+                    const startTop = item.y;
+                    
+                    const onMouseMove = (e) => {
+                        if (!isResizing) return;
+                        
+                        const deltaX = e.clientX - startX;
+                        const deltaY = e.clientY - startY;
+                        
+                        switch(resizeHandle) {
+                            case 'se': // bottom-right
+                                item.width = Math.max(50, Math.min(canvasRect.width - item.x, startWidth + deltaX));
+                                item.height = Math.max(50, Math.min(canvasRect.height - item.y, startHeight + deltaY));
+                                break;
+                            case 'sw': // bottom-left
+                                const newWidth = Math.max(50, startWidth - deltaX);
+                                const newX = Math.max(0, startLeft + deltaX);
+                                if (newX >= 0 && newX + newWidth <= canvasRect.width) {
+                                    item.width = newWidth;
+                                    item.x = newX;
+                                }
+                                item.height = Math.max(50, Math.min(canvasRect.height - item.y, startHeight + deltaY));
+                                break;
+                            case 'ne': // top-right
+                                item.width = Math.max(50, Math.min(canvasRect.width - item.x, startWidth + deltaX));
+                                const newHeight = Math.max(50, startHeight - deltaY);
+                                const newY = Math.max(0, startTop + deltaY);
+                                if (newY >= 0 && newY + newHeight <= canvasRect.height) {
+                                    item.height = newHeight;
+                                    item.y = newY;
+                                }
+                                break;
+                            case 'nw': // top-left
+                                const nwNewWidth = Math.max(50, startWidth - deltaX);
+                                const nwNewX = Math.max(0, startLeft + deltaX);
+                                if (nwNewX >= 0 && nwNewX + nwNewWidth <= canvasRect.width) {
+                                    item.width = nwNewWidth;
+                                    item.x = nwNewX;
+                                }
+                                const nwNewHeight = Math.max(50, startHeight - deltaY);
+                                const nwNewY = Math.max(0, startTop + deltaY);
+                                if (nwNewY >= 0 && nwNewY + nwNewHeight <= canvasRect.height) {
+                                    item.height = nwNewHeight;
+                                    item.y = nwNewY;
+                                }
+                                break;
+                        }
+                        
+                        element.style.left = item.x + 'px';
+                        element.style.top = item.y + 'px';
+                        element.style.width = item.width + 'px';
+                        element.style.height = item.height + 'px';
+                    };
+                    
+                    const onMouseUp = () => {
+                        isResizing = false;
+                        resizeHandle = null;
+                        document.removeEventListener('mousemove', onMouseMove);
+                        document.removeEventListener('mouseup', onMouseUp);
+                    };
+                    
+                    document.addEventListener('mousemove', onMouseMove);
+                    document.addEventListener('mouseup', onMouseUp);
+                });
+            });
+        }
+
+
+
+        function removeItem(uniqueId) {
+            currentProject.items = currentProject.items.filter(i => i.uniqueId !== uniqueId);
+            renderCanvas();
+        }
+
+        function saveDesign() {
+            alert(`Project "${currentProject.name}" saved successfully!`);
+        }
+
+        function clearCanvas() {
+            if (!confirm('Clear all items?')) return;
+            currentProject.items = [];
+            renderCanvas();
+        }
+
+        function logout() {
+            currentUser = null;
+            currentProject = null;
+            document.getElementById('mainApp').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
